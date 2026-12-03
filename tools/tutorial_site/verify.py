@@ -94,6 +94,13 @@ class Reader(HTMLParser):
 archives = ['ClosedWorld-QuickStart', 'ClosedWorld-Lab'] + [entry[0] for entry in CHAPTER_LABS.values()]
 for name in archives:
     assert (docc/'downloads/com.techmap.scenekittorealitykit'/f'{name}.zip').read_bytes() == (RESOURCES/f'{name}.zip').read_bytes(), f'Stale site download: {name}'
+catalog = json.loads((docc/'data/tutorials/scenekittorealitykit.json').read_text())
+cards = [chapter['image'] for section in catalog['sections'] for chapter in section.get('chapters', [])]
+assert len(cards) == len(set(cards)) == 4, 'Four chapters must have distinct cover images'
+assert cards[1] == 'closed-world-chapter-icon.png', 'Keep the original Chapter 2 cover'
+home = Reader()
+home.feed((public/'index.html').read_text())
+assert [Path(url).name for url in home.images if Path(url).name in cards] == cards, 'Home cover order differs from catalog'
 for chapter, slug in enumerate(['01-closedworld','02-openingthedoor','03-realhideandseek','04-comparison','01-closedworld-details'], 1):
     page = public / ('learn/room-code' if chapter == 5 else f'chapters/{chapter}') / 'index.html'
     reader = Reader()
@@ -120,6 +127,10 @@ for chapter, slug in enumerate(['01-closedworld','02-openingthedoor','03-realhid
         if block.get('media')
     ]
     media_prefix = '/'.join(part for part in (base_path, args.docc_subdirectory.strip('/')) if part)
+    if chapter <= 4:
+        hero = next(section for section in render['sections'] if section['kind'] == 'hero')
+        assert hero['image'] == cards[chapter-1], f'Chapter {chapter}: lesson and catalog covers must match'
+        media_ids.insert(0, hero['image'])
     image_paths = [media_prefix + render['references'][identifier]['variants'][0]['url']
                    for identifier in media_ids]
     assert reader.images == image_paths, f'Chapter {chapter}: missing or misplaced instructional image'

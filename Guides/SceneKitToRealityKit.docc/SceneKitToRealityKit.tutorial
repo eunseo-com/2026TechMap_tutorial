@@ -6,23 +6,23 @@
     }
     @Chapter(name: "Chapter 1 · 갇힌 세계") {
         기본 실습을 먼저 진행하세요. SwiftUI 화면 코드를 읽을 수 있으면 시작할 수 있습니다. 준비물은 Mac, Xcode 26, iPhone 시뮬레이터입니다.
-        @Image(source: "closed-world-chapter-icon.png", alt: "파란 방 안의 분홍 돼지")
+        @Image(source: "cover-sofa-run.jpg", alt: "장 표지 일러스트 · 파란 방에서 돼지가 갈색 소파 뒤로 달려갑니다.")
         @TutorialReference(tutorial: "doc:01-ClosedWorld")
         @TutorialReference(tutorial: "doc:01-ClosedWorld-Details")
     }
     @Chapter(name: "Chapter 2 · 현실로 문 열기") {
         지원 실기기의 카메라로 수평면을 찾고 탭한 위치에 돼지를 놓습니다. 실물 iPhone 또는 iPad와 카메라 권한 설정이 필요합니다.
-        @Image(source: "closed-world-chapter-icon.png", alt: "네 장의 이야기에서 공통으로 사용하는 파란 방 안의 분홍 돼지 그림")
+        @Image(source: "closed-world-chapter-icon.png", alt: "장 표지 일러스트 · 분홍 돼지가 파란 벽 틈으로 들어오는 빛을 바라봅니다.")
         @TutorialReference(tutorial: "doc:02-OpeningTheDoor")
     }
     @Chapter(name: "Chapter 3 · 진짜 숨바꼭질") {
         메시 재구성을 지원하는 실기기에서 같은 위치의 돼지를 유지하며 실제 물체의 가려짐을 켜고 끕니다.
-        @Image(source: "closed-world-chapter-icon.png", alt: "네 장의 이야기에서 공통으로 사용하는 파란 방 안의 분홍 돼지 그림")
+        @Image(source: "cover-box-occlusion.jpg", alt: "장 표지 일러스트 · 상자가 돼지의 몸을 가리고 옆으로 얼굴만 보입니다.")
         @TutorialReference(tutorial: "doc:03-RealHideAndSeek")
     }
     @Chapter(name: "Chapter 4 · 두 구조 비교하기") {
         시뮬레이터에서 움직임 컴포넌트를 붙이고 속도를 바꿔 Entity와 System의 책임을 읽습니다.
-        @Image(source: "closed-world-chapter-icon.png", alt: "네 장의 이야기에서 공통으로 사용하는 파란 방 안의 분홍 돼지 그림")
+        @Image(source: "cover-patrol.jpg", alt: "장 표지 일러스트 · 돼지가 두 끝점 사이를 좌우로 왕복합니다.")
         @TutorialReference(tutorial: "doc:04-Comparison")
     }
 }

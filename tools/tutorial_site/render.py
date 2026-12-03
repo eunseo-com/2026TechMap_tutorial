@@ -199,6 +199,12 @@ def media(identifier):
     layout = 'instruction-figure' if wide else 'screen-figure'
     return f'<figure class="{layout}"><a href="{url}" target="_blank" rel="noopener" aria-label="이미지 크게 보기: {caption}"><img src="{url}" alt="{caption}" loading="lazy" ></a><figcaption>{caption}<a class="image-link" href="{url}" target="_blank" rel="noopener">이미지 크게 보기 ↗</a></figcaption></figure>'
 
+def chapter_cover(data, hero, css_class):
+    ref = data['references'][hero['image']]
+    url = esc(docc_url(ref['variants'][0]['url']), quote=True)
+    return f'<img class="{css_class}" src="{url}" alt="{esc(ref["alt"], quote=True)}" width="180" height="180">'
+
+
 def render_page(chapter, source, optional=False):
     global refs, previous_codes
     number, _, route, label, eyebrow, device = chapter
@@ -207,6 +213,9 @@ def render_page(chapter, source, optional=False):
     previous_codes = {}
     hero = next(section for section in data['sections'] if section['kind'] == 'hero')
     tasks = next(section['tasks'] for section in data['sections'] if section['kind'] == 'tasks')
+    download = docc_url(refs[hero['projectFiles']]['url'])
+    download_link = f'<a class="download-link" href="{esc(download, quote=True)}" download>실습 자료 내려받기 <span aria-hidden="true">↙</span></a>'
+    cover = '' if optional else chapter_cover(data, hero, 'lesson-cover')
     nav, sections = [], []
     step_count = 0
     for i, task in enumerate(tasks):
@@ -217,7 +226,7 @@ def render_page(chapter, source, optional=False):
         section_label = f'실습 {phase[1]}' if phase else title.split(' · ', 1)[0]
         nav_index = f'{int(phase[1]):02}' if phase else ('읽기' if title.startswith('선택') else title.split(' · ', 1)[0])
         nav.append(f'<li><a href="#{esc(anchor)}"><span class="nav-index">{esc(nav_index)}</span><span>{esc(short)}</span></a></li>')
-        contents = []
+        contents = [download_link] if i == 0 else []
         for block in task['contentSection']:
             contents.append(content_blocks(block.get('content', [])))
             if block.get('media'): contents.append(media(block['media']))
@@ -229,10 +238,9 @@ def render_page(chapter, source, optional=False):
             if step.get('code'): steps.append(codeblock(step['code'], step_count))
             steps.append(paragraphs(step.get('caption', [])))
             steps.append('</div></article>')
-        next_link = f'<a class="next-section" href="#{esc(tasks[i+1]["anchor"])}">다음: {esc(tasks[i+1]["title"])} <span aria-hidden="true">→</span></a>' if i+1 < len(tasks) else '<a class="next-section" href="#top">처음으로 돌아가기 ↑</a>'
+        next_link = f'<a class="next-section" href="#{esc(tasks[i+1]["anchor"])}">다음: {esc(tasks[i+1]["title"])} <span aria-hidden="true">→</span></a>' if i+1 < len(tasks) else ''
         sections.append(f'<section class="chapter-section" id="{esc(anchor)}" aria-labelledby="heading-{i}"><header class="section-heading"><p class="eyebrow">{esc(section_label)}</p><h2 id="heading-{i}">{esc(short)}</h2></header><div class="section-intro">{"".join(contents)}</div>{"".join(steps)}{next_link}</section>')
 
-    download = docc_url(refs[hero['projectFiles']]['url'])
     previous = f'<a href="{CHAPTERS[number-2][2]}">← 이전 장 · {esc(CHAPTERS[number-2][3])}</a>' if number > 1 else ''
     following = f'<a href="{CHAPTERS[number][2]}">다음 장 · {esc(CHAPTERS[number][3])} →</a>' if 0 < number < len(CHAPTERS) else '<a href="/#further-reading">더 읽어 보기 →</a>'
     if optional: previous = '<a href="/chapters/1/">← 1장으로 돌아가기</a>'
@@ -253,7 +261,7 @@ def render_page(chapter, source, optional=False):
 <body id="top" class="chapter-{number}"><a class="skip-link" href="#lesson">본문으로 건너뛰기</a>
 {site_header(number)}
 <div class="layout"><aside class="sidebar"><details class="toc-disclosure" open><summary>이 장의 순서 보기</summary><nav aria-label="이번 장 목차"><p class="nav-title">{esc(chapter_label)} <span>{esc(label)}</span></p><ol>{''.join(nav)}</ol></nav></details></aside>
-<main id="lesson"><header class="lesson-header"><p class="eyebrow">{esc(chapter_label)}</p><h1>{esc(hero['title'])}</h1>{paragraphs(hero['content'])}{facts}<div class="lesson-actions"><a class="primary-link" href="#{esc(tasks[0]['anchor'])}">처음부터 따라 하기 <span aria-hidden="true">↓</span></a><a class="download-link" href="{esc(download, quote=True)}" download>실습 자료 내려받기 <span aria-hidden="true">↙</span></a></div><p class="download-note">{project_note}</p>{learning_path}</header>
+<main id="lesson"><header class="lesson-header">{cover}<p class="eyebrow">{esc(chapter_label)}</p><h1>{esc(hero['title'])}</h1>{paragraphs(hero['content'])}{facts}<div class="lesson-actions"><a class="primary-link" href="#{esc(tasks[0]['anchor'])}">처음부터 따라 하기 <span aria-hidden="true">↓</span></a>{download_link}</div><p class="download-note">{project_note}</p>{learning_path}</header>
 {''.join(sections)}<nav class="chapter-pagination" aria-label="장 이동">{previous}{following}</nav><footer class="lesson-footer"><a href="/#chapters">전체 목차로 돌아가기</a></footer></main></div><div id="copy-status" role="status" aria-live="polite"></div></body></html>'''
     write_page(route, page)
     print(f'Chapter {number}: {len(tasks)} sections, {step_count} steps')
@@ -312,7 +320,7 @@ def render_home():
         number, name, route, label, _, device = chapter
         data = json.loads(next((args.archive / 'data/tutorials').rglob(name)).read_text())
         hero = next(section for section in data['sections'] if section['kind'] == 'hero')
-        cards.append(f'<li><a class="chapter-card" href="{route}"><span class="chapter-index">0{number}</span><div><p class="eyebrow">{esc(label)}</p><h3>{esc(hero["title"])}</h3><p>{description}</p><span class="chapter-device">{esc(device)}</span></div><span class="card-arrow" aria-hidden="true">→</span></a></li>')
+        cards.append(f'<li><a class="chapter-card" href="{route}">{chapter_cover(data, hero, "card-cover")}<div><p class="eyebrow">{number}장 · {esc(label)}</p><h3>{esc(hero["title"])}</h3><p>{description}</p><span class="chapter-device">{esc(device)}</span></div><span class="card-arrow" aria-hidden="true">→</span></a></li>')
     reading = '<li><a href="/learn/room-code/"><strong>방을 만드는 코드 읽기</strong><span>1장에서 쓴 준비 코드를 직접 만들어 보고 싶을 때</span></a></li>'
     reading += ''.join(f'<li><a href="{route}"><strong>{esc(label)}</strong><span>{esc(description)}</span></a></li>' for _, route, label, description in ARTICLES)
     # Retain the original catalog introduction alongside its articles.
