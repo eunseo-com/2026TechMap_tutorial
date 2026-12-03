@@ -90,8 +90,8 @@ class Reader(HTMLParser):
 archives = ['ClosedWorld-QuickStart', 'ClosedWorld-Lab'] + [entry[0] for entry in CHAPTER_LABS.values()]
 for name in archives:
     assert (docc/'downloads/com.techmap.scenekittorealitykit'/f'{name}.zip').read_bytes() == (RESOURCES/f'{name}.zip').read_bytes(), f'Stale site download: {name}'
-for chapter, slug in enumerate(['01-closedworld','02-openingthedoor','03-realhideandseek','04-comparison'], 1):
-    page = public / ('' if chapter == 1 else f'chapters/{chapter}') / 'index.html'
+for chapter, slug in enumerate(['01-closedworld','02-openingthedoor','03-realhideandseek','04-comparison','01-closedworld-details'], 1):
+    page = public / ('learn/room-code' if chapter == 5 else f'chapters/{chapter}') / 'index.html'
     reader = Reader()
     reader.feed(page.read_text())
     assert len(reader.ids) == len(set(reader.ids)), f'Chapter {chapter}: duplicate anchor'
@@ -121,6 +121,8 @@ for chapter, slug in enumerate(['01-closedworld','02-openingthedoor','03-realhid
     assert len(reader.codes) == expected_count
     assert len(reader.copy_ids) == len(set(reader.copy_ids))
     assert set(reader.copy_ids) <= reader.codes.keys()
-    for route in ['/', '/chapters/2/', '/chapters/3/', '/chapters/4/']:
+    for route in ['/', '/chapters/1/', '/chapters/2/', '/chapters/3/', '/chapters/4/']:
         assert base_path + route in reader.links, f'Chapter {chapter}: missing navigation to {route}'
     print(f'Chapter {chapter} reader: {len(reader.codes)} exact code blocks, links and downloads PASS', flush=True)
+
+subprocess.run([sys.executable, str(Path(__file__).with_name('verify_unified.py')), str(public), '--base-path', base_path], check=True)

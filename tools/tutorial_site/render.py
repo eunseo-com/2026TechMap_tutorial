@@ -25,17 +25,40 @@ if docc_subdirectory and (len(Path(docc_subdirectory).parts) != 1 or docc_subdir
     parser.error('--docc-subdirectory must be one directory name')
 esc = html.escape
 CHAPTERS = (
-    (1, '01-closedworld.json', '/', '갇힌 세계', 'SCENEKIT · 따라 하며 배우기', '시뮬레이터'),
+    (1, '01-closedworld.json', '/chapters/1/', '갇힌 세계', 'SCENEKIT · 따라 하며 배우기', '시뮬레이터'),
     (2, '02-openingthedoor.json', '/chapters/2/', '문 열기', 'REALITYKIT · 현실의 바닥 읽기', 'AR 지원 실기기'),
     (3, '03-realhideandseek.json', '/chapters/3/', '현실 숨바꼭질', 'REALITYKIT · 메시 가려짐', 'LiDAR 지원 실기기'),
     (4, '04-comparison.json', '/chapters/4/', '두 세계 비교', 'SCENEKIT × REALITYKIT · ECS', '시뮬레이터'),
 )
 ROUTES = {name.removesuffix('.json'): route for _, name, route, *_ in CHAPTERS}
+ARTICLES = (
+    ('scenegraphdeepdive', '/learn/scenekit/', 'SceneKit의 장면 구조', '물체와 카메라를 노드로 연결하는 방법을 읽습니다.'),
+    ('realitykitecs', '/learn/realitykit/', 'RealityKit의 역할 나누기', '현실을 관찰하는 코드와 화면에 그리는 코드를 구분합니다.'),
+    ('migrationworksheet', '/learn/migration/', '두 프레임워크 비교하기', '좌표, 가림, 수명 관리의 차이를 표로 정리합니다.'),
+    ('devicecameradiagnostics', '/learn/device-check/', '카메라가 안 보일 때', '실기기에서 확인할 순서와 검증 기록을 살펴봅니다.'),
+)
+ROUTES.update({slug: route for slug, route, *_ in ARTICLES})
+ROUTES.update({'01-closedworld-details': '/learn/room-code/', 'scenekittorealitykit': '/#further-reading'})
 refs = {}
+asset_prefix = docc_subdirectory
 
 
 def docc_url(url):
-    return ('/' + docc_subdirectory + url) if docc_subdirectory and url.startswith('/') else url
+    return ('/' + asset_prefix + url) if asset_prefix and url.startswith('/') else url
+
+
+def site_header(number=None):
+    links = ''.join(f'<a href="{path}"' + (' aria-current="page"' if n == number else '') + f'>0{n} <span>{esc(name)}</span></a>' for n, _, path, name, *_ in CHAPTERS)
+    return f'''<header class="site-header"><a class="brand" href="/">씬킷에서 리얼리티킷으로<span>돼지와 함께 만드는 첫 공간 앱</span></a><a class="contents-link" href="/#chapters">전체 목차</a></header>
+<nav class="chapter-nav" aria-label="전체 장">{links}</nav>'''
+
+
+def write_page(route, page):
+    # Only URL attributes are prefixed; copied Swift stays exact.
+    page = re.sub(r'((?:href|src)=")/(?!/)', lambda match: match[1] + base_path + '/', page)
+    destination = args.public / route.lstrip('/') / 'index.html'
+    destination.parent.mkdir(parents=True, exist_ok=True)
+    destination.write_text(page)
 
 
 def inline(items):
@@ -51,7 +74,9 @@ def inline(items):
             ref = refs.get(item['identifier'], {})
             url = ref.get('url', '#')
             slug = url.split('#', 1)[0].rstrip('/').rsplit('/', 1)[-1]
-            if slug in ROUTES: url = ROUTES[slug] + (('#' + url.split('#', 1)[1]) if '#' in url else '')
+            if url.startswith('/') and slug in ROUTES:
+                target = ROUTES[slug]
+                url = target.split('#', 1)[0] + '#' + url.split('#', 1)[1] if '#' in url else target
             else: url = docc_url(url)
             result.append(f'<a href="{esc(url, quote=True)}">' + inline(item.get('overridingTitleInlineContent', [{'type': 'text', 'text': ref.get('title', item['identifier'])}])) + '</a>')
         else: raise ValueError(f'Unsupported inline content: {kind}')
@@ -94,6 +119,16 @@ def content_blocks(blocks, instruction=False):
     for block in blocks:
         if block['type'] == 'paragraph':
             rendered.append(paragraphs([block], instruction=instruction))
+        elif block['type'] == 'heading':
+            level = block['level']
+            rendered.append(f'<h{level} id="{esc(block["anchor"], quote=True)}">{esc(block["text"])}</h{level}>')
+        elif block['type'] in ('orderedList', 'unorderedList'):
+            tag = 'ol' if block['type'] == 'orderedList' else 'ul'
+            items = ''.join('<li>' + content_blocks(item['content']) + '</li>' for item in block['items'])
+            rendered.append(f'<{tag}>{items}</{tag}>')
+        elif block['type'] == 'codeListing':
+            code = '\n'.join(block['code']) + '\n'
+            rendered.append(f'<div class="code-block"><pre tabindex="0" aria-label="참고 코드"><code>{highlighted(code)}</code></pre></div>')
         elif block['type'] == 'table':
             if block.get('header') != 'row':
                 raise ValueError(f'Unsupported table header: {block.get("header")}')
@@ -161,7 +196,7 @@ def media(identifier):
     caption = esc(ref.get('alt', ''))
     return f'<figure><a href="{url}" target="_blank" rel="noopener" aria-label="실행 화면 크게 보기: {caption}"><img src="{url}" alt="{caption}" loading="lazy" ></a><figcaption>{caption}<a class="image-link" href="{url}" target="_blank" rel="noopener">실행 화면 크게 보기 ↗</a></figcaption></figure>'
 
-def render_page(chapter, source):
+def render_page(chapter, source, optional=False):
     global refs, previous_codes
     number, _, route, label, eyebrow, device = chapter
     data = json.loads(source.read_text())
@@ -194,33 +229,94 @@ def render_page(chapter, source):
         sections.append(f'<section class="chapter-section" id="{esc(anchor)}" aria-labelledby="heading-{i}"><header class="section-heading"><p class="eyebrow">{esc(section_label)}</p><h2 id="heading-{i}">{esc(short)}</h2></header><div class="section-intro">{"".join(contents)}</div>{"".join(steps)}{next_link}</section>')
 
     download = docc_url(refs[hero['projectFiles']]['url'])
-    chapter_links = []
-    for n, _, path, name, *_ in CHAPTERS:
-        current = ' aria-current="page"' if n == number else ''
-        chapter_links.append(f'<a href="{path}"{current}>0{n} <span>{esc(name)}</span></a>')
     previous = f'<a href="{CHAPTERS[number-2][2]}">← 이전 장 · {esc(CHAPTERS[number-2][3])}</a>' if number > 1 else ''
-    following = f'<a href="{CHAPTERS[number][2]}">다음 장 · {esc(CHAPTERS[number][3])} →</a>' if number < len(CHAPTERS) else ''
+    following = f'<a href="{CHAPTERS[number][2]}">다음 장 · {esc(CHAPTERS[number][3])} →</a>' if 0 < number < len(CHAPTERS) else '<a href="/#further-reading">더 읽어 보기 →</a>'
+    if optional: previous = '<a href="/chapters/1/">← 1장으로 돌아가기</a>'
     description = ''.join(item.get('text', '') for item in hero['content'][0].get('inlineContent', []))
     phases = [re.sub(r'^\d+\.\s*', '', task['title']) for task in tasks if re.match(r'^\d+\.', task['title'])]
     learning_path = '<ol class="learning-path" aria-label="만들어 볼 순서">' + ''.join(f'<li><span>{i:02}</span>{esc(phase)}</li>' for i, phase in enumerate(phases, 1)) + '</ol>' if phases else ''
-    facts = f'<dl class="lesson-facts"><div><dt>실행할 곳</dt><dd>{esc(device)}</dd></div><div><dt>고칠 파일</dt><dd>ContentView.swift 하나</dd></div></dl>'
+    files = '단계마다 새 Swift 파일 만들기' if optional else 'ContentView.swift 하나'
+    facts = f'<dl class="lesson-facts"><div><dt>실행할 곳</dt><dd>{esc(device)}</dd></div><div><dt>고칠 파일</dt><dd>{files}</dd></div></dl>'
+    chapter_label = '선택 학습' if optional else f'{number}장 · {label}'
     page = f'''<!doctype html>
 <html lang="ko-KR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{esc(hero['title'])} — 씬킷에서 리얼리티킷으로</title>
 <meta name="description" content="{esc(description, quote=True)}">
 <link rel="icon" href="{docc_url('/favicon.svg')}"><link rel="stylesheet" href="/reader.css"><script defer src="/reader.js"></script></head>
 <body id="top" class="chapter-{number}"><a class="skip-link" href="#lesson">본문으로 건너뛰기</a>
-<header class="site-header"><a class="brand" href="/">씬킷에서 리얼리티킷으로<span>돼지와 함께 만드는 첫 공간 앱</span></a><a class="docc-link" href="{docc_url('/tutorials/scenekittorealitykit/')}">DocC 원문 <span aria-hidden="true">↗</span></a></header>
-<nav class="chapter-nav" aria-label="전체 장">{''.join(chapter_links)}</nav>
-<div class="layout"><aside class="sidebar"><details class="toc-disclosure" open><summary>이 장의 순서 보기</summary><nav aria-label="이번 장 목차"><p class="nav-title">CHAPTER 0{number} <span>{esc(label)}</span></p><ol>{''.join(nav)}</ol></nav></details></aside>
-<main id="lesson"><header class="lesson-header"><p class="eyebrow">{number}장 · {esc(label)}</p><h1>{esc(hero['title'])}</h1>{paragraphs(hero['content'])}{facts}<div class="lesson-actions"><a class="primary-link" href="#{esc(tasks[0]['anchor'])}">처음부터 따라 하기 <span aria-hidden="true">↓</span></a><a class="download-link" href="{esc(download, quote=True)}" download>실습 자료 내려받기 <span aria-hidden="true">↙</span></a></div><p class="download-note">준비 파일과 단계별 정답이 함께 들어 있습니다.</p>{learning_path}</header>
-{''.join(sections)}<nav class="chapter-pagination" aria-label="장 이동">{previous}{following}</nav><footer class="lesson-footer">씬킷에서 리얼리티킷으로 · Chapter {number}</footer></main></div><div id="copy-status" role="status" aria-live="polite"></div></body></html>'''
-    # Only URL attributes are prefixed; code examples and copied Swift stay exact.
-    page = re.sub(r'((?:href|src)=")/(?!/)', lambda match: match[1] + base_path + '/', page)
-    destination = args.public / route.lstrip('/') / 'index.html'
-    destination.parent.mkdir(parents=True, exist_ok=True)
-    destination.write_text(page)
+{site_header(number)}
+<div class="layout"><aside class="sidebar"><details class="toc-disclosure" open><summary>이 장의 순서 보기</summary><nav aria-label="이번 장 목차"><p class="nav-title">{esc(chapter_label)} <span>{esc(label)}</span></p><ol>{''.join(nav)}</ol></nav></details></aside>
+<main id="lesson"><header class="lesson-header"><p class="eyebrow">{esc(chapter_label)}</p><h1>{esc(hero['title'])}</h1>{paragraphs(hero['content'])}{facts}<div class="lesson-actions"><a class="primary-link" href="#{esc(tasks[0]['anchor'])}">처음부터 따라 하기 <span aria-hidden="true">↓</span></a><a class="download-link" href="{esc(download, quote=True)}" download>실습 자료 내려받기 <span aria-hidden="true">↙</span></a></div><p class="download-note">준비 파일과 단계별 정답이 함께 들어 있습니다.</p>{learning_path}</header>
+{''.join(sections)}<nav class="chapter-pagination" aria-label="장 이동">{previous}{following}</nav><footer class="lesson-footer"><a href="/#chapters">전체 목차로 돌아가기</a></footer></main></div><div id="copy-status" role="status" aria-live="polite"></div></body></html>'''
+    write_page(route, page)
     print(f'Chapter {number}: {len(tasks)} sections, {step_count} steps')
+
+
+def render_article(article):
+    global refs, asset_prefix
+    slug, route, label, _ = article
+    data = json.loads((args.public / f'data/documentation/scenekittorealitykit/{slug}.json').read_text())
+    refs, asset_prefix = data['references'], ''
+    blocks = [block for section in data['primaryContentSections'] for block in section['content']]
+    nav = ''.join(f'<li><a href="#{esc(block["anchor"], quote=True)}">{esc(block["text"])}</a></li>' for block in blocks if block['type'] == 'heading' and block['level'] == 2)
+    sections = []
+    for block in blocks:
+        if block['type'] == 'heading' and block['level'] == 2:
+            if sections: sections.append('</section>')
+            sections.append(f'<section class="chapter-section" aria-labelledby="{esc(block["anchor"], quote=True)}">')
+        elif not sections: sections.append('<section class="chapter-section">')
+        sections.append(content_blocks([block]))
+    if sections: sections.append('</section>')
+    related = ''.join(f'<li><a href="{path}">{esc(name)}</a></li>' for _, path, name, _ in ARTICLES if path != route)
+    page = f'''<!doctype html><html lang="ko-KR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{esc(label)} — 씬킷에서 리얼리티킷으로</title><link rel="icon" href="/guide/favicon.svg"><link rel="stylesheet" href="/reader.css"><script defer src="/reader.js"></script></head>
+<body id="top" class="reference-page"><a class="skip-link" href="#lesson">본문으로 건너뛰기</a>{site_header()}
+<div class="layout"><aside class="sidebar"><details class="toc-disclosure" open><summary>이 글의 목차 보기</summary><nav aria-label="이 글의 목차"><p class="nav-title">더 읽어 보기<span>{esc(label)}</span></p><ol>{nav}</ol></nav></details></aside>
+<main id="lesson"><header class="lesson-header"><p class="eyebrow">선택 학습 · 본편 앱 해설</p><h1>{esc(data['metadata']['title'])}</h1><p>{inline(data.get('abstract', []))}</p>
+<div class="callout note"><p>이 글은 네 장의 작은 실습을 확장한 본편 앱의 구현을 설명합니다. 실습 중이라면 필요한 부분만 읽고 돌아가세요. 처음 시작한다면 <a href="/chapters/1/">1장 따라 하기</a>부터 진행하면 됩니다.</p></div></header>
+{''.join(sections)}<section class="chapter-section" aria-labelledby="related"><h2 id="related">함께 읽기</h2><ul>{related}</ul></section><footer class="lesson-footer"><a href="/#further-reading">전체 목차로 돌아가기</a></footer></main></div></body></html>'''
+    write_page(route, page)
+    print(f'Reference: {slug}, {len(blocks)} source blocks')
+
+
+def render_home():
+    global refs, asset_prefix
+    asset_prefix = docc_subdirectory
+    descriptions = (
+        '준비된 방을 띄우고, 화면을 누르면 돼지가 소파 뒤로 움직이게 만듭니다.',
+        '카메라로 바닥을 찾고, 원하는 위치에 돼지를 놓습니다.',
+        '상자 뒤에 돼지를 놓고, 가려짐을 켰을 때와 껐을 때를 비교합니다.',
+        '돼지의 움직임을 컴포넌트로 조절하고, SceneKit 코드와 비교합니다.',
+    )
+    cards = []
+    for chapter, description in zip(CHAPTERS, descriptions):
+        number, name, route, label, _, device = chapter
+        data = json.loads(next((args.archive / 'data/tutorials').rglob(name)).read_text())
+        hero = next(section for section in data['sections'] if section['kind'] == 'hero')
+        cards.append(f'<li><a class="chapter-card" href="{route}"><span class="chapter-index">0{number}</span><div><p class="eyebrow">{esc(label)}</p><h3>{esc(hero["title"])}</h3><p>{description}</p><span class="chapter-device">{esc(device)}</span></div><span class="card-arrow" aria-hidden="true">→</span></a></li>')
+    reading = '<li><a href="/learn/room-code/"><strong>방을 만드는 코드 읽기</strong><span>1장에서 쓴 준비 코드를 직접 만들어 보고 싶을 때</span></a></li>'
+    reading += ''.join(f'<li><a href="{route}"><strong>{esc(label)}</strong><span>{esc(description)}</span></a></li>' for _, route, label, description in ARTICLES)
+    # Retain the original catalog introduction alongside its articles.
+    overview = json.loads((args.public / 'data/documentation/scenekittorealitykit.json').read_text())
+    refs = overview['references']
+    original_intro = ''.join(content_blocks([block]) for section in overview['primaryContentSections'] for block in section['content'] if block['type'] != 'heading')
+    page = f'''<!doctype html><html lang="ko-KR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>씬킷에서 리얼리티킷으로 — 돼지와 함께 만드는 첫 공간 앱</title><meta name="description" content="작은 방에서 현실 공간까지. 네 장의 따라 하기, 실습 파일, 코드 해설을 한곳에서 읽고 직접 만들어 보세요.">
+<link rel="icon" href="{docc_url('/favicon.svg')}"><link rel="stylesheet" href="/reader.css"><script defer src="/reader.js"></script></head>
+<body id="top" class="home-page"><a class="skip-link" href="#lesson">본문으로 건너뛰기</a>{site_header()}
+<main class="home-content" id="lesson"><header class="lesson-header home-intro"><p class="eyebrow">SCENEKIT → REALITYKIT · 네 장의 실습</p>
+<h1>작은 방에서 시작해, <br>현실 공간까지</h1><p>화면 속 돼지를 움직이는 작은 앱을 만들어 봅니다. 처음에는 코드로 만든 방에서, 다음에는 내 방 바닥에서 움직여 보세요. 직접 만든 두 장면으로 SceneKit과 RealityKit의 차이를 알아봅니다.</p>
+<div class="lesson-actions"><a class="primary-link" id="start-course" href="/chapters/1/">1장부터 시작하기 <span aria-hidden="true">→</span></a><a class="download-link" href="#chapters">네 장의 순서 살펴보기 ↓</a></div>
+<dl class="lesson-facts"><div><dt>준비물</dt><dd>Mac과 Xcode 26</dd></div><div><dt>미리 알면 좋은 것</dt><dd>Swift 변수·함수, SwiftUI 화면</dd></div><div><dt>3D·AR 경험</dt><dd>없어도 괜찮아요</dd></div></dl></header>
+<section class="chapter-section" id="chapters" aria-labelledby="chapters-heading"><p class="eyebrow">따라 만드는 순서</p><h2 id="chapters-heading">이번에는 무엇을 만들어 볼까요?</h2><p>각 장에서 준비 파일을 내려받고, 안내된 코드를 고친 뒤 실행 결과를 확인합니다. 기본 실습에서 고칠 파일은 <code>ContentView.swift</code> 하나입니다.</p><ol class="chapter-list">{''.join(cards)}</ol>
+<div class="callout note"><p class="callout-label">iPhone이 없어도 시작할 수 있어요</p><p>1장과 4장은 Mac의 시뮬레이터에서 진행합니다. 2장은 AR 지원 iPhone·iPad, 3장은 LiDAR 지원 기기가 필요합니다. 기기가 없다면 1장 다음에 4장을 진행해도 됩니다.</p></div></section>
+<section class="chapter-section" id="further-reading" aria-labelledby="reading-heading"><p class="eyebrow">궁금할 때 펼쳐 보기</p><h2 id="reading-heading">코드가 어떻게 움직이는지 더 읽어 보세요</h2><p>아래 글을 모두 읽고 시작할 필요는 없습니다. 실습을 마쳤거나, 동작 원리가 궁금할 때 찾아보세요.</p><ul class="reading-list">{reading}</ul><details class="help-disclosure"><summary>본편 앱 해설은 어떤 내용인가요?</summary><div>{original_intro}</div></details></section>
+<footer class="lesson-footer">씬킷에서 리얼리티킷으로 · 돼지와 함께 만드는 첫 공간 앱</footer></main></body></html>'''
+    first_page = (args.public / 'chapters/1/index.html').read_text()
+    anchors = re.findall(r'id="([^"]+)"', first_page)
+    legacy = json.dumps(anchors, ensure_ascii=False).replace('<', '\\u003c')
+    page = page.replace('</body>', f'<script type="application/json" id="legacy-chapter-anchors">{legacy}</script></body>')
+    write_page('/', page)
 
 
 shutil.copytree(args.archive, args.public / docc_subdirectory, dirs_exist_ok=True)
@@ -228,5 +324,10 @@ for chapter in CHAPTERS:
     source = next((args.archive / 'data/tutorials').rglob(chapter[1]), None)
     if source is None: raise FileNotFoundError(f'Missing DocC tutorial render JSON: {chapter[1]}')
     render_page(chapter, source)
+render_page((0, '01-closedworld-details.json', '/learn/room-code/', '방을 만드는 코드', '', '시뮬레이터'),
+            next((args.archive / 'data/tutorials').rglob('01-closedworld-details.json')), optional=True)
+for article in ARTICLES:
+    render_article(article)
+render_home()
 for name in ['reader.css', 'reader.js']:
     shutil.copy2(Path(__file__).with_name(name), args.public/name)

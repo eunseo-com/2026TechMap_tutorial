@@ -1,3 +1,15 @@
+// Keep bookmarks to Chapter 1 working after introducing the course home.
+const oldAnchors = document.getElementById('legacy-chapter-anchors');
+if (oldAnchors && location.hash) {
+  let anchor;
+  try { anchor = decodeURIComponent(location.hash.slice(1)); } catch { anchor = ''; }
+  if (!document.getElementById(anchor) && JSON.parse(oldAnchors.textContent).includes(anchor)) {
+    const target = new URL(document.getElementById('start-course').href);
+    target.hash = location.hash;
+    target.search = location.search;
+    location.replace(target.href);
+  }
+}
 /* The full lesson, links and code disclosures remain usable without JavaScript. */
 document.documentElement.classList.add('js');
 const toc = document.querySelector('.toc-disclosure');

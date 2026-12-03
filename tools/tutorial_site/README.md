@@ -1,7 +1,7 @@
-# Chapter 1–4 읽기 페이지
+# 통합 학습 사이트
 
-콘텐츠의 원본은 `Guides/SceneKitToRealityKit.docc`다.
-`render.py`는 DocC가 생성한 JSON을 읽어 목차, 단계별 본문, 전체 코드, 복사 버튼을 가진 네 페이지를 만든다. 경로는 1장 `/`, 2–4장 `/chapters/2/`·`/chapters/3/`·`/chapters/4/`이며 전체 장 탐색과 이전·다음 장으로 연결한다. 기존 `/tutorials/` DocC 주소도 유지한다.
+기본 실습의 원본은 `Guides/SceneKitToRealityKit.docc`, 본편 앱 해설의 원본은 `Tutorials/SceneKitToRealityKit.docc`다.
+`render.py`는 두 카탈로그의 JSON을 읽어 전체 목차 `/`, 실습 `/chapters/1/`–`4/`, 선택 학습 `/learn/room-code/`, 심화 해설 네 페이지를 만든다. 모든 페이지를 동일한 전체 목차·장 탐색으로 연결한다. 이전 DocC 주소는 같은 내용의 새 읽기 페이지로 이동한다. [제출 사이트 통합 기록](../../docs/2026-12-03-unified-submission-site.md)을 따른다.
 
 ## GitHub Pages 갱신
 
@@ -19,7 +19,7 @@ npm run verify:docc-browser -- /tmp/techmap-pages tools/tutorial_site/browser-ro
 
 공개 주소는 `https://eunseo-com.github.io/2026TechMap_tutorial/`입니다. `main` 변경 시 기존 Pages workflow가 배포합니다. 별도 호스팅용 `docc-site/` 저장소는 GitHub Pages에 사용하지 않습니다.
 
-`render.py`의 `--base-path`는 읽기 페이지의 링크와 자산 주소에 저장소 경로를 붙입니다. `--docc-subdirectory guide`는 실습의 DocC 원문·이미지·다운로드를 기존 앱 해설과 충돌하지 않게 둡니다. 코드 블록 안의 문자열은 바꾸지 않습니다. 기존 튜토리얼 주소 다섯 개는 새 읽기 페이지로 이동하고 심화 문서 주소는 유지합니다.
+`render.py`의 `--base-path`는 읽기 페이지의 링크와 자산 주소에 저장소 경로를 붙입니다. `--docc-subdirectory guide`는 실습의 DocC 원문·이미지·다운로드를 기존 앱 해설과 충돌하지 않게 둡니다. 코드 블록 안의 문자열은 바꾸지 않습니다. 이전 진입점 17개는 통합된 페이지로 이동합니다. `/guide/`는 빌드 자산의 저장 위치이며 별도 읽기 화면을 제공하지 않습니다.
 
 Swift 예제를 바꿀 때만 아래 명령으로 다운로드를 다시 묶습니다.
 
@@ -39,7 +39,7 @@ python3 tools/tutorial_site/package_lab.py --model /path/to/Piggy.usdc
 
 `verify.py`는 1장 기본 실습 3개·선택 학습 5개 구간과 2–4장 각 3개 구간을 그 시점까지 소개된 파일만으로 타입 검사한다. 기본 12개 구간은 새 Xcode 앱의 MainActor·모듈 가시성 설정으로 검사한다. 2–4장의 9개 구간은 시뮬레이터와 기기 SDK 모두 검사하며, 왕복 이동 계산은 호스트에서 실행한다.
 다운로드 코드와 원본 스니펫이 같은지, HTML 코드에 복사 시 공백·태그가 섞이지 않는지,
-네 페이지의 목차 앵커·장 이동·로컬 자산 경로가 존재하는지 확인한다. 기본 페이지의 전체 코드 블록은 3·3·3·4개다. 4장의 마지막 하나는 읽기 전용 시스템 코드다.
+네 기본 실습과 선택 학습의 목차 앵커·장 이동·로컬 자산 경로가 존재하는지 확인한다. `verify_unified.py`는 전체 목차에서 모든 본문으로 연결되는지, 기존 해설의 문장·제목·코드가 유지됐는지 검사한다. 기본 페이지의 전체 코드 블록은 3·3·3·4개다. 4장의 마지막 하나는 읽기 전용 시스템 코드다.
 
 화면 확인은 데스크톱과 390px 모바일 폭에서 수행한다. 본문·목차·코드 펼침은 JavaScript 없이도 사용할 수 있다.
 복사는 Clipboard API와 선택 기반 대안을 사용하며 실패하면 직접 복사 안내를 표시한다.
