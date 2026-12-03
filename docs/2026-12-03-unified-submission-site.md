@@ -19,3 +19,7 @@ https://eunseo-com.github.io/2026TechMap_tutorial/
 기존 `scripts/build-docc-site.sh` 뒤 `scripts/build-readable-guide.sh`를 실행한다. `verify.py`는 이제 선택 학습의 코드 복사까지 검사하고 `verify_unified.py`로 원문 문장·제목·코드 보존, 전체 목차 접근, 별도 DocC 진입 링크 부재를 검사한다. 최종 브라우저 계약은 27개 경로 × 4개 화면 조합이다.
 
 실행 결과는 `WORK_LOG.md`의 최신 인수인계에 기록한다. 웹 통합 검증은 실제 초보 독자의 완주나 실물 AR 체험 검증을 대신하지 않는다.
+
+## 공개 반영
+
+2026-12-03, PR #11을 main `eac9d73`에 반영했다. Pages 실행 `47071012999`의 build·deploy가 성공했다. 공개 27개 URL, 10개 본문 제목, 17개 이전 진입점, CSS/JS 및 ZIP 5개의 로컬 검증본 일치를 확인했다. 기존 DocC 개요 주소에서 통합 루트로 이동하는 모바일 브라우저 확인도 마쳤다.
