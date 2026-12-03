@@ -4,6 +4,8 @@ SceneKit에서 RealityKit으로 넘어가는 이유를 이야기형 DocC 튜토�
 
 [튜토리얼 따라 하기](https://eunseo-com.github.io/2026TechMap_tutorial/)에서 새 Xcode 앱을 만들고 네 장을 차례로 진행할 수 있습니다. 기본 실습은 `ContentView.swift` 하나를 고치며, 장별 준비 파일과 정답을 내려받습니다.
 
+제출할 주소는 위 링크 하나입니다. 첫 화면에서 네 장의 실습, 선택 학습, 기존 심화 해설까지 같은 화면 구성으로 읽을 수 있습니다.
+
 본편 앱과 심화 해설은 다음 네 장으로 구성됩니다.
 
 1. C3의 닫힌 SceneKit 세계와 가상 카메라
@@ -50,7 +52,7 @@ python3 tools/tutorial_site/verify.py /tmp/SceneKitToRealityKit.doccarchive --ba
 npm run verify:docc-browser -- /tmp/SceneKitToRealityKit.doccarchive tools/tutorial_site/browser-routes.json
 ```
 
-최종 검증은 21개 경로의 84개 화면 조합과 다운로드·코드 원문·GitHub Pages 경로를 검사합니다. 따라 하기 본문은 사이트 루트와 `/chapters/2/`–`4/`, 해당 DocC 원문은 `/guide/`, 기존 심화 문서는 `/documentation/`에서 제공합니다. 자세한 재생성 절차는 [읽기 페이지 안내](tools/tutorial_site/README.md)를 참고하세요.
+최종 검증은 27개 경로의 108개 화면 조합과 다운로드·코드 원문·GitHub Pages 경로를 검사합니다. 사이트 루트는 전체 목차이며, 따라 하기는 `/chapters/1/`–`4/`, 선택 학습과 기존 심화 해설은 `/learn/`에서 같은 읽기 화면으로 제공합니다. 이전 DocC 주소는 대응하는 통합 페이지로 이동합니다. 자세한 재생성 절차는 [읽기 페이지 안내](tools/tutorial_site/README.md)를 참고하세요.
 
 `main`의 카탈로그·읽기 페이지 도구 또는 배포 설정 변경은 GitHub Actions에서 정적 파일로 변환되어 기존 GitHub Pages에 공개됩니다.
 

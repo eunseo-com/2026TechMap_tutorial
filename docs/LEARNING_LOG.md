@@ -2099,3 +2099,11 @@
 - 조치: 투영점이 화면 안에 있고 돼지가 카메라 전방에 있을 때만 관찰을 유효하게 만드는 순수 `RealityProjectionGate`를 추가하고, 무효 프레임은 `RealityRevealMonitor`에 전달하지 않도록 함
 - 검증: 수정 전 컴파일 RED를 확인했고 `RealityHideARViewCoordinatorTests` focused XCTest 5/5를 통과함
 - 배운 점: 화면 좌표 변환의 성공 여부만으로 가시성을 추론하지 말고, 뷰포트 경계와 카메라 기준 깊이를 함께 검증해야 한다.
+
+## 2026-12-03 — 사이트 통합 검증 환경
+
+- 기존 작업 폴더가 없어 `/tmp`의 새 main 체크아웃에서 작업했다. 다른 로컬 저장소는 수정하지 않았다.
+- 샌드박스 안의 Swift 매크로 실행은 `sandbox_apply: Operation not permitted`로 실패했다. 동일 검사를 권한이 허용된 실행으로 재실행해 통과했다.
+- 기본 Python bytecode 경로가 사용자 Library/Caches여서 쓰기가 거부됐다. `PYTHONPYCACHEPREFIX=/tmp/techmap-python-cache`로 구문 검사를 통과했다.
+- 첫 브라우저 검사는 홈 제목의 명시적 줄바꿈과 예상 문자열의 공백 차이만 20건 보고했다. 실제 렌더 제목에 맞춰 줄바꿈 계약을 수정했다.
+- 앱 브라우저 helper가 없어 UI 연결이 실패했다. 로컬 Chromium 검사와 Playwright CLI 화면 확인으로 대체한다.
