@@ -42,7 +42,7 @@ struct {app}App: App {{
     }}
 }}
 ''')
-camera = ', "NSCameraUsageDescription": "실제 공간의 수평면에 돼지를 놓기 위해 카메라를 사용합니다."' if args.chapter in (2, 3) else ''
+camera = ', "NSCameraUsageDescription": "내 방 바닥을 찾아 돼지를 놓기 위해 카메라를 사용합니다."' if args.chapter in (2, 3) else ''
 (root/'Project.swift').write_text(f'''import ProjectDescription
 let project = Project(
     name: "{app}",

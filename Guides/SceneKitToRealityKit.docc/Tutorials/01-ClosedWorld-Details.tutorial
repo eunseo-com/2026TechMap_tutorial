@@ -164,8 +164,7 @@
         @ContentAndMedia {
             처음에는 아무것도 없던 화면에 방·돼지·소파를 직접 추가했습니다. 돼지는 탭에 반응하지만, 목적지는 여전히 코드에 적힌 좌표입니다.
 
-            실제 앱의 섬 화면도 같은 아이디어에서 출발했습니다. 아래 사진은 이야기의 참고 화면이며, 이번 실습의 완성 화면은 네 벽이 있는 방입니다.
-            @Image(source: "closed-world-app-screen.jpeg", alt: "참고 앱 화면: 초록 섬 위의 돼지. 이번 실습의 방 배치와는 다르다.")
+            갈색 블록과 흰 돼지가 보이는 위 실행 화면을 다시 보세요. 갈색 블록의 위치는 `FakeSofa.swift`에, 그 뒤로 가는 동작은 `HideAction.swift`에 들어 있습니다.
         }
         @Steps {
             @Step {
@@ -178,10 +177,10 @@
 
     @Section(title: "다음 이야기 · 현실의 바닥을 읽기") {
         @ContentAndMedia {
-            다음 이야기에서는 카메라로 본 실제 바닥을 배치 기준으로 삼습니다. 아래 참고 화면에서 “바닥 확인됨” 표시를 찾아보세요.
-            @Image(source: "opening-door-app-screen.jpeg", alt: "다음 이야기의 참고 앱 화면: 실제 책상 아래 바닥을 탐색하고 바닥 확인됨 표시를 보여준다.")
+            이번 방에서는 소파 위치를 코드에서 읽었습니다. <doc:02-OpeningTheDoor>에서는 카메라에 비친 바닥을 비추면서 앱이 수평면을 찾을 때까지 기다립니다.
+            @Image(source: "field-plane.png", alt: "2장 예고 · 같은 바닥 무늬를 두 위치에서 비추는 방법입니다. 2장의 바닥 찾기 단계를 실행하면 화면 아래에 ‘수평면을 찾았습니다. 다음 단계에서 돼지를 추가하세요.’가 뜹니다.")
 
-            **다음 실습** <doc:02-OpeningTheDoor>에서 실기기의 카메라로 수평면을 찾아 돼지를 놓습니다. 이 사진은 이야기의 참고 화면이며, 다음 장 실습의 실행 증거나 실제 가려짐의 검증 사진은 아닙니다. 메시 가려짐은 <doc:03-RealHideAndSeek>, Entity·Component·System 비교는 <doc:04-Comparison>에서 이어집니다.
+            AR 지원 기기가 있다면 <doc:02-OpeningTheDoor>의 새 앱 만들기부터 시작하세요. 시뮬레이터로 이어 가려면 <doc:04-Comparison>에서 같은 돼지를 RealityKit으로 움직여 보세요.
         }
         @Steps {
             @Step {

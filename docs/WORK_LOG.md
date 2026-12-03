@@ -4,6 +4,8 @@
 
 ## 현재 인수인계
 
+- **그림과 단계 대조** — 공개 기본·선택 학습의 기존 그림 17장과 자료 ZIP 6개를 확인했다. 1장의 이동 좌표, 2장의 탭 성공 범위, 3장의 관찰 위치, 4장의 속도 비교를 새 그림으로 반영했다. 상자 가려짐 비교는 스위치가 구현되는 3단계에 두고, 본편 앱에만 있는 화면 두 장을 선택 실습에서 걷어냈다. 3장 README는 2장 프로젝트를 이어 쓰도록 맞췄다. [그림별 판단과 다운로드 대조 기록](tutorial-media-review.md)을 참고한다.
+
 - **그림으로 따라 하는 네 장** — 제출 사이트의 영문 이름은 요청 표기인 `scenkit to realitykit`이다. [AR 도미노 참고 튜토리얼](https://0sunset0.github.io/2026TechMap_tutorial/ko/tutorials/ardominochainreactiontutorials)의 준비 단계와 raycast 설명을 읽고, 이 프로젝트의 파일 이름·좌표·안내 문구로 독립적인 그림 10장을 만들었다. 3장 상자 배치는 연출한 예시 이미지이며, 창작한 도식과 기존 시뮬레이터 실행 캡처를 구분한다.
 - 첫 화면과 각 장의 완성 프로젝트 다운로드는 `tools/tutorial_site/downloads/finished-projects.zip`을 사용한다. 이 파일에는 각 장의 마지막 단계로 생성한 Xcode 프로젝트·상대 경로 소스·모델·실행 안내가 들어 있다. 예제를 바꿀 때는 `prepare_rehearsal.py --chapter N --stage 3`으로 생성한 프로젝트에서 Sources, Resources, Derived와 공용 .xcodeproj 파일을 다시 담는다. ZIP을 새 폴더에 풀어 1·4장은 시뮬레이터 SDK, 2·3장은 iOS 기기 SDK로 빌드했다. 검증기는 네 프로젝트와 실습 원본을 대조하고, 단계별 그림 순서와 대체 텍스트도 검사한다.
 

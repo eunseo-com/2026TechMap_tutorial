@@ -50,12 +50,28 @@ def chapter_checkpoints(chapter):
 
 def package_chapter(chapter, model):
     name, prefix, support = CHAPTER_LABS[chapter]
-    if chapter in (2, 3):
-        camera_note = '실물 AR 지원 iPhone·iPad가 필요합니다. 타깃 Info에 Privacy - Camera Usage Description (NSCameraUsageDescription)을 추가하고 카메라 사용 이유를 적으세요. 예: 실제 공간의 수평면에 돼지를 놓기 위해 카메라를 사용합니다. 실기기 실행에는 Signing의 Team과 Developer Mode 설정이 필요할 수 있습니다.'
-    else:
-        camera_note = 'iPhone 시뮬레이터에서 실행할 수 있습니다. 카메라 권한을 추가하지 않습니다.'
-    if chapter == 3:
-        camera_note += '\n메시 가려짐에는 LiDAR와 sceneReconstruction(.mesh) 지원이 필요합니다. 미지원 기기에서는 배치만 확인할 수 있습니다.'
+    instructions = {
+        2: """새 iOS App의 이름은 OpeningTheDoorLab입니다. Starter의 SpatialSupport.swift, TutorialPig.swift, Piggy.usdc를 이 앱 타깃에 추가하세요.
+앱 타깃의 Info에서 Privacy - Camera Usage Description의 값을 ‘내 방 바닥을 찾아 돼지를 놓기 위해 카메라를 사용합니다.’로 적습니다. Signing & Capabilities에서 본인의 Team을 선택한 뒤 연결한 AR 지원 iPhone 또는 iPad로 실행하세요.
+
+1. Answers/1 — 카메라를 허용하면 주변 영상이 보입니다.
+2. Answers/2 — 바닥을 비춰 ‘수평면을 찾았습니다. 다음 단계에서 돼지를 추가하세요.’를 확인합니다.
+3. Answers/3 — 찾은 바닥을 눌러 돼지를 놓습니다. 다른 바닥을 탭하면 한 마리가 그곳으로 옮겨집니다.""",
+        3: """2장에서 만든 OpeningTheDoorLab을 그대로 여세요. LiDAR와 메시 재구성을 지원하는 iPhone·iPad에서 2장의 바닥 배치가 되는지 먼저 확인합니다.
+2장 파일이 이미 들어 있으므로 Starter를 다시 추가할 필요가 없습니다. 2장부터 준비하려면 https://eunseo-com.github.io/2026TechMap_tutorial/chapters/2/ 를 여세요.
+
+1. Answers/1 — 가려짐 끔. 상자 옆에서 뒤쪽 빈 바닥을 눌러 돼지를 놓고 정면으로 이동합니다.
+2. Answers/2 — 가려짐 켬. 재실행했으므로 바닥을 다시 찾고 돼지를 다시 놓습니다.
+3. Answers/3 — ‘실제 물체에 가려지기’ 스위치가 생깁니다. 한 번 배치한 뒤 같은 자리에서 껐다 켜며 상자와 겹치는 부분을 비교합니다.
+
+완성 프로젝트 묶음의 RealHideAndSeekLab은 3장의 마지막 결과만 열어 보는 독립 예제입니다.""",
+        4: """새 iOS App의 이름은 ComparisonLab입니다. Starter의 파일 다섯 개를 앱 타깃에 추가하고 iPhone 시뮬레이터를 고르세요.
+
+1. Answers/1 — 바닥 위에 가만히 서 있는 돼지를 확인합니다.
+2. Answers/2 — 속도 0.25m/s로 움직이는 돼지가 양 끝에서 방향을 바꿉니다.
+3. Answers/3 — ‘움직이기’를 끄면 멈추고, 켜면 그 자리에서 다시 걷습니다.
+마지막 과제에서는 Answers/3의 0.25를 0.1로 바꿉니다. 한쪽 끝에서 반대쪽 끝까지 시간이 약 2초에서 5초로 늘어납니다.""",
+    }
     with ZipFile(RESOURCES / f'{name}.zip', 'w', ZIP_DEFLATED) as archive:
         for source in support:
             archive.write(RESOURCES/source, f'{name}/Starter/{source}')
@@ -64,18 +80,12 @@ def package_chapter(chapter, model):
             archive.write(files['ContentView.swift'], f'{name}/Answers/{stage}/ContentView.swift')
         archive.writestr(f'{name}/README.md', f'''# Chapter {chapter} 실습 자료
 
-1. Xcode에서 새 iOS App을 만드세요. SwiftUI, Swift, Storage None을 선택합니다.
-2. Starter 안의 파일들만 앱 타깃에 복사합니다. 폴더 전체 대신 파일들을 선택하세요.
-3. 기존 ContentView.swift를 해당 단계의 Answers/1, 2, 3 안에 있는 파일 내용으로 교체합니다.
-4. 단계마다 다시 빌드·실행하고 튜토리얼의 실행 확인과 비교하세요.
+{instructions[chapter]}
 
-{camera_note}
+각 번호 폴더의 ContentView.swift를 열어 그 내용만 앱의 기존 ContentView.swift에 복사하세요. Answers 폴더를 통째로 추가하면 같은 이름의 화면이 여러 번 선언됩니다.
+모델 대신 분홍 상자가 뜨면 Piggy.usdc의 Target Membership을 확인하세요. 최소 iOS 버전은 17입니다.
 
-Answers 전체를 Xcode에 넣으면 ContentView 중복 선언 오류가 생깁니다.
-막혔을 때 해당 단계 파일의 내용만 복사해 기존 ContentView.swift를 교체하세요.
-모델을 읽을 수 없으면 분홍 상자가 대신 나타납니다. Piggy.usdc의 앱 Target Membership과 Copy Bundle Resources를 확인하세요.
-지원 파일은 튜토리얼의 준비 코드이며 기본 실습에서 수정하지 않습니다.
-iOS 최소 버전은 17입니다. 카메라·실측 평면·메시 가려짐은 지원 실기기에서 별도 확인해야 합니다.
+따라 하는 순서와 확인할 그림은 https://eunseo-com.github.io/2026TechMap_tutorial/chapters/{chapter}/ 에 있습니다.
 ''')
     print(f'Packaged Chapter {chapter}: {name}.zip')
 

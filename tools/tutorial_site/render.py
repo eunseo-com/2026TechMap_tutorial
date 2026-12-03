@@ -297,13 +297,16 @@ def render_home():
     )
     gallery = []
     for chapter_number, filename, caption in [
-        (1, 'quickstart-01-show.jpg', '1장 · 시뮬레이터에서 만든 방'),
-        (3, 'box-placement-example.jpg', '3장 · 실제 상자를 놓는 위치 예시'),
+        (1, 'quickstart-02-position.jpg', '1장 · 왼쪽에서 출발'),
+        (1, 'quickstart-03-move.jpg', '1장 · 탭하면 소파 뒤에 도착'),
     ]:
         data = json.loads(next((args.archive / 'data/tutorials').rglob(CHAPTERS[chapter_number - 1][1])).read_text())
         ref = data['references'][filename]
         url = esc(docc_url(ref['variants'][0]['url']), quote=True)
-        gallery.append(f'<figure><a href="/chapters/{chapter_number}/"><img src="{url}" alt="{esc(caption)}"><figcaption>{esc(caption)} →</figcaption></a></figure>')
+        tasks = next(section['tasks'] for section in data['sections'] if section['kind'] == 'tasks')
+        anchor = next(task['anchor'] for task in tasks
+                      if any(block.get('media') == filename for block in task['contentSection']))
+        gallery.append(f'<figure><a href="/chapters/{chapter_number}/#{esc(anchor, quote=True)}"><img src="{url}" alt="{esc(caption)}"><figcaption>{esc(caption)} →</figcaption></a></figure>')
     cards = []
     for chapter, description in zip(CHAPTERS, descriptions):
         number, name, route, label, _, device = chapter
