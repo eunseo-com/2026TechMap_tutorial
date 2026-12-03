@@ -117,3 +117,17 @@ h3{font-size:1.1875rem;line-height:1.55;margin-bottom:12px}
 .reference-page h1{font-size:clamp(1.875rem,3vw,2.5rem)}.reference-page .chapter-section h3{margin-top:28px}
 .reference-page li{margin:10px 0}.reference-page li p{margin-bottom:8px}.reference-page .sidebar li{margin:5px 0}
 @media(max-width:760px){.home-content{padding:0 20px}.home-intro{padding-top:36px}.chapter-card{grid-template-columns:30px minmax(0,1fr);gap:14px;padding:24px 0}.card-arrow{display:none}.chapter-card h3{font-size:1.1875rem}.chapter-card p:not(.eyebrow){font-size:.9375rem}.home-content h2{font-size:1.5rem}}
+
+.course-preview{display:grid;grid-template-columns:1fr 1.35fr;gap:16px;max-width:760px;margin:32px 0}
+.course-preview figure{margin:0;min-width:0}
+.course-preview figure a{display:block;text-decoration:none}
+.course-preview figure img{display:block;width:100%;height:clamp(140px,20vw,210px);border-radius:8px;object-fit:cover;object-position:50% 48%}
+.course-preview figcaption{padding-top:8px;color:var(--ink);font-size:.875rem}
+.course-preview a:hover figcaption{text-decoration:underline}
+.example-download{border:1px solid var(--line);border-radius:8px;padding:22px;margin:28px 0}
+.example-download p{margin-bottom:12px}
+.step-body .instruction-figure,.section-intro .instruction-figure{display:block;max-width:640px;margin:24px 0}
+.step-body .instruction-figure img,.chapter-section .section-intro .instruction-figure img{display:block;width:100%;max-width:100%;height:auto;max-height:none;object-fit:contain;border:1px solid var(--line);border-radius:8px}
+.instruction-figure figcaption{margin-top:10px;line-height:1.65}
+.instruction-figure figcaption .image-link{display:inline-block;margin:0 0 0 .5em}
+@media(max-width:600px){.course-preview{gap:10px}.course-preview figure img{height:132px}.course-preview figcaption{font-size:.8125rem}.step-body .instruction-figure{margin-left:-36px}.example-download{padding:16px}}

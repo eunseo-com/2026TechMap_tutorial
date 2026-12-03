@@ -24,6 +24,7 @@ if base_path and (not base_path.startswith('/') or '..' in base_path.split('/'))
 if docc_subdirectory and (len(Path(docc_subdirectory).parts) != 1 or docc_subdirectory in ('.', '..')):
     parser.error('--docc-subdirectory must be one directory name')
 esc = html.escape
+SITE_NAME = 'scenkit to realitykit'
 CHAPTERS = (
     (1, '01-closedworld.json', '/chapters/1/', '갇힌 세계', 'SCENEKIT · 따라 하며 배우기', '시뮬레이터'),
     (2, '02-openingthedoor.json', '/chapters/2/', '문 열기', 'REALITYKIT · 현실의 바닥 읽기', 'AR 지원 실기기'),
@@ -49,7 +50,7 @@ def docc_url(url):
 
 def site_header(number=None):
     links = ''.join(f'<a href="{path}"' + (' aria-current="page"' if n == number else '') + f'>0{n} <span>{esc(name)}</span></a>' for n, _, path, name, *_ in CHAPTERS)
-    return f'''<header class="site-header"><a class="brand" href="/">씬킷에서 리얼리티킷으로<span>돼지와 함께 만드는 첫 공간 앱</span></a><a class="contents-link" href="/#chapters">전체 목차</a></header>
+    return f'''<header class="site-header"><a class="brand" href="/">{SITE_NAME}<span>돼지와 함께 만드는 첫 공간 앱</span></a><a class="contents-link" href="/#chapters">전체 목차</a></header>
 <nav class="chapter-nav" aria-label="전체 장">{links}</nav>'''
 
 
@@ -194,7 +195,9 @@ def media(identifier):
     ref = refs[identifier]
     url = esc(docc_url(ref['variants'][0]['url']), quote=True)
     caption = esc(ref.get('alt', ''))
-    return f'<figure><a href="{url}" target="_blank" rel="noopener" aria-label="실행 화면 크게 보기: {caption}"><img src="{url}" alt="{caption}" loading="lazy" ></a><figcaption>{caption}<a class="image-link" href="{url}" target="_blank" rel="noopener">실행 화면 크게 보기 ↗</a></figcaption></figure>'
+    wide = identifier.startswith('field-') or identifier == 'box-placement-example.jpg'
+    layout = 'instruction-figure' if wide else 'screen-figure'
+    return f'<figure class="{layout}"><a href="{url}" target="_blank" rel="noopener" aria-label="이미지 크게 보기: {caption}"><img src="{url}" alt="{caption}" loading="lazy" ></a><figcaption>{caption}<a class="image-link" href="{url}" target="_blank" rel="noopener">이미지 크게 보기 ↗</a></figcaption></figure>'
 
 def render_page(chapter, source, optional=False):
     global refs, previous_codes
@@ -222,6 +225,7 @@ def render_page(chapter, source, optional=False):
         for j, step in enumerate(task['stepsSection'], 1):
             step_count += 1
             steps.append(f'<article class="step" id="step-{step_count}"><div class="step-number" aria-label="{step_count}번째 단계">{step_count:02}</div><div class="step-body">{paragraphs(step["content"], instruction=True)}')
+            if step.get('media'): steps.append(media(step['media']))
             if step.get('code'): steps.append(codeblock(step['code'], step_count))
             steps.append(paragraphs(step.get('caption', [])))
             steps.append('</div></article>')
@@ -237,16 +241,19 @@ def render_page(chapter, source, optional=False):
     learning_path = '<ol class="learning-path" aria-label="만들어 볼 순서">' + ''.join(f'<li><span>{i:02}</span>{esc(phase)}</li>' for i, phase in enumerate(phases, 1)) + '</ol>' if phases else ''
     files = '단계마다 새 Swift 파일 만들기' if optional else 'ContentView.swift 하나'
     facts = f'<dl class="lesson-facts"><div><dt>실행할 곳</dt><dd>{esc(device)}</dd></div><div><dt>고칠 파일</dt><dd>{files}</dd></div></dl>'
+    project_note = '준비 파일과 단계별 정답이 함께 들어 있습니다.'
+    if not optional:
+        project_note += f' 마지막 단계와 비교하려면 <a href="/downloads/finished-projects.zip" download>완성 프로젝트 ZIP</a>의 <code>chapter-{number}</code> 폴더를 여세요.'
     chapter_label = '선택 학습' if optional else f'{number}장 · {label}'
     page = f'''<!doctype html>
 <html lang="ko-KR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>{esc(hero['title'])} — 씬킷에서 리얼리티킷으로</title>
+<title>{esc(hero['title'])} — {SITE_NAME}</title>
 <meta name="description" content="{esc(description, quote=True)}">
 <link rel="icon" href="{docc_url('/favicon.svg')}"><link rel="stylesheet" href="/reader.css"><script defer src="/reader.js"></script></head>
 <body id="top" class="chapter-{number}"><a class="skip-link" href="#lesson">본문으로 건너뛰기</a>
 {site_header(number)}
 <div class="layout"><aside class="sidebar"><details class="toc-disclosure" open><summary>이 장의 순서 보기</summary><nav aria-label="이번 장 목차"><p class="nav-title">{esc(chapter_label)} <span>{esc(label)}</span></p><ol>{''.join(nav)}</ol></nav></details></aside>
-<main id="lesson"><header class="lesson-header"><p class="eyebrow">{esc(chapter_label)}</p><h1>{esc(hero['title'])}</h1>{paragraphs(hero['content'])}{facts}<div class="lesson-actions"><a class="primary-link" href="#{esc(tasks[0]['anchor'])}">처음부터 따라 하기 <span aria-hidden="true">↓</span></a><a class="download-link" href="{esc(download, quote=True)}" download>실습 자료 내려받기 <span aria-hidden="true">↙</span></a></div><p class="download-note">준비 파일과 단계별 정답이 함께 들어 있습니다.</p>{learning_path}</header>
+<main id="lesson"><header class="lesson-header"><p class="eyebrow">{esc(chapter_label)}</p><h1>{esc(hero['title'])}</h1>{paragraphs(hero['content'])}{facts}<div class="lesson-actions"><a class="primary-link" href="#{esc(tasks[0]['anchor'])}">처음부터 따라 하기 <span aria-hidden="true">↓</span></a><a class="download-link" href="{esc(download, quote=True)}" download>실습 자료 내려받기 <span aria-hidden="true">↙</span></a></div><p class="download-note">{project_note}</p>{learning_path}</header>
 {''.join(sections)}<nav class="chapter-pagination" aria-label="장 이동">{previous}{following}</nav><footer class="lesson-footer"><a href="/#chapters">전체 목차로 돌아가기</a></footer></main></div><div id="copy-status" role="status" aria-live="polite"></div></body></html>'''
     write_page(route, page)
     print(f'Chapter {number}: {len(tasks)} sections, {step_count} steps')
@@ -269,7 +276,7 @@ def render_article(article):
     if sections: sections.append('</section>')
     related = ''.join(f'<li><a href="{path}">{esc(name)}</a></li>' for _, path, name, _ in ARTICLES if path != route)
     page = f'''<!doctype html><html lang="ko-KR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>{esc(label)} — 씬킷에서 리얼리티킷으로</title><link rel="icon" href="/guide/favicon.svg"><link rel="stylesheet" href="/reader.css"><script defer src="/reader.js"></script></head>
+<title>{esc(label)} — {SITE_NAME}</title><link rel="icon" href="/guide/favicon.svg"><link rel="stylesheet" href="/reader.css"><script defer src="/reader.js"></script></head>
 <body id="top" class="reference-page"><a class="skip-link" href="#lesson">본문으로 건너뛰기</a>{site_header()}
 <div class="layout"><aside class="sidebar"><details class="toc-disclosure" open><summary>이 글의 목차 보기</summary><nav aria-label="이 글의 목차"><p class="nav-title">더 읽어 보기<span>{esc(label)}</span></p><ol>{nav}</ol></nav></details></aside>
 <main id="lesson"><header class="lesson-header"><p class="eyebrow">선택 학습 · 본편 앱 해설</p><h1>{esc(data['metadata']['title'])}</h1><p>{inline(data.get('abstract', []))}</p>
@@ -288,6 +295,15 @@ def render_home():
         '상자 뒤에 돼지를 놓고, 가려짐을 켰을 때와 껐을 때를 비교합니다.',
         '돼지의 움직임을 컴포넌트로 조절하고, SceneKit 코드와 비교합니다.',
     )
+    gallery = []
+    for chapter_number, filename, caption in [
+        (1, 'quickstart-01-show.jpg', '1장 · 시뮬레이터에서 만든 방'),
+        (3, 'box-placement-example.jpg', '3장 · 실제 상자를 놓는 위치 예시'),
+    ]:
+        data = json.loads(next((args.archive / 'data/tutorials').rglob(CHAPTERS[chapter_number - 1][1])).read_text())
+        ref = data['references'][filename]
+        url = esc(docc_url(ref['variants'][0]['url']), quote=True)
+        gallery.append(f'<figure><a href="/chapters/{chapter_number}/"><img src="{url}" alt="{esc(caption)}"><figcaption>{esc(caption)} →</figcaption></a></figure>')
     cards = []
     for chapter, description in zip(CHAPTERS, descriptions):
         number, name, route, label, _, device = chapter
@@ -301,17 +317,19 @@ def render_home():
     refs = overview['references']
     original_intro = ''.join(content_blocks([block]) for section in overview['primaryContentSections'] for block in section['content'] if block['type'] != 'heading')
     page = f'''<!doctype html><html lang="ko-KR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>씬킷에서 리얼리티킷으로 — 돼지와 함께 만드는 첫 공간 앱</title><meta name="description" content="작은 방에서 현실 공간까지. 네 장의 따라 하기, 실습 파일, 코드 해설을 한곳에서 읽고 직접 만들어 보세요.">
+<title>{SITE_NAME} — 돼지와 함께 만드는 첫 공간 앱</title><meta name="description" content="작은 방에서 현실 공간까지. 네 장의 따라 하기, 실습 파일, 코드 해설을 한곳에서 읽고 직접 만들어 보세요.">
 <link rel="icon" href="{docc_url('/favicon.svg')}"><link rel="stylesheet" href="/reader.css"><script defer src="/reader.js"></script></head>
 <body id="top" class="home-page"><a class="skip-link" href="#lesson">본문으로 건너뛰기</a>{site_header()}
-<main class="home-content" id="lesson"><header class="lesson-header home-intro"><p class="eyebrow">SCENEKIT → REALITYKIT · 네 장의 실습</p>
-<h1>작은 방에서 시작해, <br>현실 공간까지</h1><p>화면 속 돼지를 움직이는 작은 앱을 만들어 봅니다. 처음에는 코드로 만든 방에서, 다음에는 내 방 바닥에서 움직여 보세요. 직접 만든 두 장면으로 SceneKit과 RealityKit의 차이를 알아봅니다.</p>
+<main class="home-content" id="lesson"><header class="lesson-header home-intro">
+<h1>작은 방에서 시작해, <br>현실 공간까지</h1><p>화면을 누르면 돼지가 소파 뒤로 달려갑니다. 이번에는 그 돼지를 내 방 바닥에 놓아 볼까요? 가상의 방에서는 숫자로 목적지를 정하고, 실제 방에서는 카메라로 바닥을 찾습니다.</p>
 <div class="lesson-actions"><a class="primary-link" id="start-course" href="/chapters/1/">1장부터 시작하기 <span aria-hidden="true">→</span></a><a class="download-link" href="#chapters">네 장의 순서 살펴보기 ↓</a></div>
+<div class="course-preview">{"".join(gallery)}</div>
 <dl class="lesson-facts"><div><dt>준비물</dt><dd>Mac과 Xcode 26</dd></div><div><dt>미리 알면 좋은 것</dt><dd>Swift 변수·함수, SwiftUI 화면</dd></div><div><dt>3D·AR 경험</dt><dd>없어도 괜찮아요</dd></div></dl></header>
-<section class="chapter-section" id="chapters" aria-labelledby="chapters-heading"><p class="eyebrow">따라 만드는 순서</p><h2 id="chapters-heading">이번에는 무엇을 만들어 볼까요?</h2><p>각 장에서 준비 파일을 내려받고, 안내된 코드를 고친 뒤 실행 결과를 확인합니다. 기본 실습에서 고칠 파일은 <code>ContentView.swift</code> 하나입니다.</p><ol class="chapter-list">{''.join(cards)}</ol>
+<section class="chapter-section" id="chapters" aria-labelledby="chapters-heading"><h2 id="chapters-heading">네 장의 실습</h2><p>각 장에서 준비 파일을 내려받고, 안내된 코드를 고친 뒤 실행 결과를 확인합니다. 기본 실습에서 고칠 파일은 <code>ContentView.swift</code> 하나입니다.</p><ol class="chapter-list">{''.join(cards)}</ol>
+<div class="example-download"><h3>내 코드와 완성본 비교하기</h3><p>ZIP을 풀고 해당 장 폴더의 <code>.xcodeproj</code>를 여세요. 1장과 4장은 iPhone 시뮬레이터를 골라 ⌘R을 누르면 마지막 단계가 실행됩니다. 2장과 3장은 실습에 쓸 기기를 연결하고 본인 계정으로 서명하세요.</p><a class="download-link" href="/downloads/finished-projects.zip" download>네 장의 완성 프로젝트 받기 (ZIP) ↓</a></div>
 <div class="callout note"><p class="callout-label">iPhone이 없어도 시작할 수 있어요</p><p>1장과 4장은 Mac의 시뮬레이터에서 진행합니다. 2장은 AR 지원 iPhone·iPad, 3장은 LiDAR 지원 기기가 필요합니다. 기기가 없다면 1장 다음에 4장을 진행해도 됩니다.</p></div></section>
-<section class="chapter-section" id="further-reading" aria-labelledby="reading-heading"><p class="eyebrow">궁금할 때 펼쳐 보기</p><h2 id="reading-heading">코드가 어떻게 움직이는지 더 읽어 보세요</h2><p>아래 글을 모두 읽고 시작할 필요는 없습니다. 실습을 마쳤거나, 동작 원리가 궁금할 때 찾아보세요.</p><ul class="reading-list">{reading}</ul><details class="help-disclosure"><summary>본편 앱 해설은 어떤 내용인가요?</summary><div>{original_intro}</div></details></section>
-<footer class="lesson-footer">씬킷에서 리얼리티킷으로 · 돼지와 함께 만드는 첫 공간 앱</footer></main></body></html>'''
+<section class="chapter-section" id="further-reading" aria-labelledby="reading-heading"><h2 id="reading-heading">코드 해설과 실기기 도움말</h2><p>아래 글을 모두 읽고 시작할 필요는 없습니다. 실습을 마쳤거나, 동작 원리가 궁금할 때 찾아보세요.</p><ul class="reading-list">{reading}</ul><details class="help-disclosure"><summary>본편 앱 해설은 어떤 내용인가요?</summary><div>{original_intro}</div></details></section>
+<footer class="lesson-footer">{SITE_NAME} · 돼지와 함께 만드는 첫 공간 앱</footer></main></body></html>'''
     first_page = (args.public / 'chapters/1/index.html').read_text()
     anchors = re.findall(r'id="([^"]+)"', first_page)
     legacy = json.dumps(anchors, ensure_ascii=False).replace('<', '\\u003c')
@@ -331,3 +349,7 @@ for article in ARTICLES:
 render_home()
 for name in ['reader.css', 'reader.js']:
     shutil.copy2(Path(__file__).with_name(name), args.public/name)
+
+example_dir = args.public / 'downloads'
+example_dir.mkdir(exist_ok=True)
+shutil.copy2(Path(__file__).with_name('downloads') / 'finished-projects.zip', example_dir)

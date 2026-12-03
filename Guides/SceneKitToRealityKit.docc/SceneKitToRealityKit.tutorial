@@ -1,4 +1,4 @@
-@Tutorials(name: "씬킷에서 리얼리티킷으로") {
+@Tutorials(name: "scenkit to realitykit") {
     @Intro(title: "작은 방에서 현실 공간까지 돼지를 따라가 보세요") {
         코드로 만든 방에서 돼지를 움직인 뒤, 실제 수평면에 놓고, 실물 물체의 가려짐을 비교합니다. 마지막에는 돼지의 왕복 이동을 RealityKit의 컴포넌트와 시스템으로 나눠 봅니다.
 

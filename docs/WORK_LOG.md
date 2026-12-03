@@ -4,6 +4,9 @@
 
 ## 현재 인수인계
 
+- **그림으로 따라 하는 네 장** — 제출 사이트의 영문 이름은 요청 표기인 `scenkit to realitykit`이다. [AR 도미노 참고 튜토리얼](https://0sunset0.github.io/2026TechMap_tutorial/ko/tutorials/ardominochainreactiontutorials)의 준비 단계와 raycast 설명을 읽고, 이 프로젝트의 파일 이름·좌표·안내 문구로 독립적인 그림 10장을 만들었다. 3장 상자 배치는 연출한 예시 이미지이며, 창작한 도식과 기존 시뮬레이터 실행 캡처를 구분한다.
+- 첫 화면과 각 장의 완성 프로젝트 다운로드는 `tools/tutorial_site/downloads/finished-projects.zip`을 사용한다. 이 파일에는 각 장의 마지막 단계로 생성한 Xcode 프로젝트·상대 경로 소스·모델·실행 안내가 들어 있다. 예제를 바꿀 때는 `prepare_rehearsal.py --chapter N --stage 3`으로 생성한 프로젝트에서 Sources, Resources, Derived와 공용 .xcodeproj 파일을 다시 담는다. ZIP을 새 폴더에 풀어 1·4장은 시뮬레이터 SDK, 2·3장은 iOS 기기 SDK로 빌드했다. 검증기는 네 프로젝트와 실습 원본을 대조하고, 단계별 그림 순서와 대체 텍스트도 검사한다.
+
 - **2026-12-03 제출 사이트 통합**: 기존 Pages 루트에 준비물·실습 순서·심화 해설을 모은 전체 목차를 만들었다. 4개 기본 실습, 19단계 선택 학습, 기존 해설 4개를 동일한 읽기 화면으로 제공하고, “DocC 원문”으로 나뉘던 진입점을 제거했다. 이전 주소 17개는 통합 화면으로 이동하며 이전 첫 장의 단계 북마크도 유지한다. [공개 경로와 재생성](2026-12-03-unified-submission-site.md).
 - **이번 통합 검증**: 27개 경로 × desktop/mobile × light/dark **108건**, 내부 링크 102개, 심화 설명→기본 실습 클릭 통과. 17개 Swift 체크포인트, 왕복 계산 7건, ZIP 5개, 기본·선택 학습 코드 블록 27개의 원문 일치 통과. 기존 해설 4개의 제목 34개·문장 282개·Swift 코드 보존을 검사했다. 로컬 첫 화면과 390px 심화 설명의 실제 화면, 이전 첫 장 북마크의 query·fragment 이동을 확인했다. 앱 소스·실습 ZIP 변경은 없다. [PR #11](https://github.com/eunseo-com/2026TechMap_tutorial/pull/11)을 main `eac9d73`에 반영했고 [Pages 실행 47071012999](https://github.com/eunseo-com/2026TechMap_tutorial/actions/runs/47071012999)의 build·deploy가 성공했다. 공개 27개 경로, 기본·선택 학습 및 해설 10개 제목, 이전 주소 17개의 이동 대상, CSS/JS·ZIP 5개의 바이트 일치를 확인했다. 실제 모바일 브라우저에서 사용자가 보던 `/guide/tutorials/scenekittorealitykit/` 주소가 제출용 루트 목차로 이동하는 것도 확인했다. 제출 주소는 `https://eunseo-com.github.io/2026TechMap_tutorial/` 하나다.
 

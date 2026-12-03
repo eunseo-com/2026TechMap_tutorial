@@ -71,8 +71,12 @@ class Reader(HTMLParser):
         self.active_code = None
         self.prose = ''
         self.copy_ids = []
+        self.images = []
     def handle_starttag(self, tag, attrs):
         attrs = dict(attrs)
+        if tag == 'img':
+            assert attrs.get('alt', '').strip(), 'Lesson image needs a text description'
+            self.images.append(attrs['src'])
         if 'id' in attrs: self.ids.append(attrs['id'])
         if 'data-copy' in attrs: self.copy_ids.append(attrs['data-copy'])
         if tag in ('a', 'link', 'img', 'script'):
@@ -110,6 +114,15 @@ for chapter, slug in enumerate(['01-closedworld','02-openingthedoor','03-realhid
             assert unquote(parsed.fragment) in reader.ids, f'Chapter {chapter}: missing anchor {link}'
     render = json.loads(next((docc/'data/tutorials').rglob(f'{slug}.json')).read_text())
     steps = [step for section in render['sections'] if section['kind'] == 'tasks' for task in section['tasks'] for step in task['stepsSection']]
+    tasks = [task for section in render['sections'] if section['kind'] == 'tasks' for task in section['tasks']]
+    media_ids = [
+        block['media'] for task in tasks for block in task['contentSection'] + task['stepsSection']
+        if block.get('media')
+    ]
+    media_prefix = '/'.join(part for part in (base_path, args.docc_subdirectory.strip('/')) if part)
+    image_paths = [media_prefix + render['references'][identifier]['variants'][0]['url']
+                   for identifier in media_ids]
+    assert reader.images == image_paths, f'Chapter {chapter}: missing or misplaced instructional image'
     expected_count = 0
     for i, step in enumerate(steps, 1):
         if step.get('code'):
@@ -126,3 +139,20 @@ for chapter, slug in enumerate(['01-closedworld','02-openingthedoor','03-realhid
     print(f'Chapter {chapter} reader: {len(reader.codes)} exact code blocks, links and downloads PASS', flush=True)
 
 subprocess.run([sys.executable, str(Path(__file__).with_name('verify_unified.py')), str(public), '--base-path', base_path], check=True)
+
+
+with zipfile.ZipFile(public / 'downloads/finished-projects.zip') as projects:
+    for number, (name, folder) in enumerate([
+        ('ClosedWorld-QuickStart', '03-Move'), ('OpeningTheDoor-Lab', '3'),
+        ('RealHideAndSeek-Lab', '3'), ('Comparison-Lab', '3')
+    ], 1):
+        prefix = f'finished-projects/chapter-{number}/'
+        with zipfile.ZipFile(RESOURCES / f'{name}.zip') as lab:
+            assert projects.read(prefix + 'Sources/ContentView.swift') == lab.read(f'{name}/Answers/{folder}/ContentView.swift')
+            for member in lab.namelist():
+                if not member.startswith(f'{name}/Starter/') or member.endswith('/'):
+                    continue
+                group = 'Sources' if member.endswith('.swift') else 'Resources'
+                assert projects.read(prefix + group + '/' + Path(member).name) == lab.read(member)
+        assert sum(path.startswith(prefix) and path.endswith('.xcodeproj/project.pbxproj') for path in projects.namelist()) == 1
+print('Completed Xcode projects match the downloadable code and model for all four lessons')
